@@ -20,6 +20,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getSupportedThinkingLevels, type ThinkingLevel } from '@earendil-works/pi-ai'
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import { COMATE_PROVIDER, comatePiModel, createComateAdapter } from '../src/adapter.ts'
 import { ComateCatalog } from '../src/catalog.ts'
 import type { ComateShim } from '../src/shim.ts'
@@ -141,7 +142,7 @@ describe('the request pi-ai builds from that declaration', () => {
     const api = openAICompletionsApi()
     const stream = api.streamSimple(
       model(extra),
-      { messages: [{ role: 'user', content: 'ping', timestamp: 0 }] },
+      normalizeContext({ messages: [{ role: 'user', content: 'ping', timestamp: 0 }] }),
       reasoning === undefined
         ? { apiKey: 'test-key' }
         : { apiKey: 'test-key', reasoning },

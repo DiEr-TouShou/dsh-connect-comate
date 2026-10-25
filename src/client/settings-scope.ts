@@ -36,6 +36,8 @@ import { parseExtraThinkingLevels } from '../thinking-levels.ts'
 
 /** One settings form's synchronous snapshot, as both lines shape it. */
 export interface ComateSettingsSnapshot {
+  /** Optimistic-concurrency fence supplied by DSH 0.2.1's configuration mirror. */
+  revision?: number | undefined
   /** `loading` | `ready` | `unavailable` on 0.1.7; absent on 0.1.5. */
   status?: string
   /** Last accepted section; may hold live references for volatile fields. */
@@ -56,6 +58,8 @@ export interface ComateSettingsForm {
   getSnapshot(): ComateSettingsSnapshot
   subscribe(listener: () => void): () => void
   set(field: string, value: unknown): Promise<boolean | void>
+  /** DSH 0.2.1: persist the entire card in one validated, revision-fenced edit. */
+  mutate?(ops: readonly { op: 'set'; path: string[]; value: unknown }[], expectedRevision?: number): Promise<boolean | void>
 }
 
 /** The namespace row a `settings.describe` answer carries. */
@@ -373,26 +377,20 @@ export async function writeComateSettings(
   form: ComateSettingsForm,
   patch: ComateSettingsPatch,
 ): Promise<void> {
-  if (patch.wpsSid !== undefined) await writeField(form, 'wpsSid', patch.wpsSid)
-  if (patch.cookieOnly !== undefined) await writeField(form, 'cookieOnly', patch.cookieOnly)
-  // An all-selected list is normalized to `[]` by the caller, which the host
-  // reads as "show every discovered model" and keeps the saved section compact.
-  if (patch.enabledModelIds !== undefined) {
-    await writeField(form, 'enabledModelIds', [...patch.enabledModelIds])
-  }
-  if (patch.maxOutputTokens !== undefined) {
-    await writeField(form, 'maxOutputTokens', patch.maxOutputTokens)
-  }
-  // A copy, not the caller's object: the write path hands this to the Host, and
-  // the card's draft must not become shared mutable state with it.
-  if (patch.maxOutputTokensByModel !== undefined) {
-    await writeField(form, 'maxOutputTokensByModel', { ...patch.maxOutputTokensByModel })
-  }
-  if (patch.modelAliases !== undefined) {
-    await writeField(form, 'modelAliases', { ...patch.modelAliases })
-  }
-  if (patch.extraThinkingLevels !== undefined) {
-    await writeField(form, 'extraThinkingLevels', [...patch.extraThinkingLevels])
+  const fields = ['wpsSid', 'cookieOnly', 'enabledModelIds', 'maxOutputTokens',
+    'maxOutputTokensByModel', 'modelAliases', 'extraThinkingLevels'] as const
+  const ops = fields.flatMap(field => patch[field] === undefined ? [] : [{
+    op: 'set' as const, path: [field], value: structuredClone(patch[field]),
+  }])
+  if (typeof form.mutate === 'function' && ops.length > 0) {
+    // A whole-card save must not partially persist or overwrite a newer editor.
+    // The Host rejects stale revisions and validates every field atomically.
+    const accepted = await form.mutate(ops, form.getSnapshot().revision)
+    if (accepted === false) {
+      throw new ComateSettingsWriteError('refused', 'settings', 'the Host refused the settings edit; reload the card and retry')
+    }
+  } else {
+    for (const op of ops) await writeField(form, op.path[0]!, op.value)
   }
 
   await afterWriteSettles()

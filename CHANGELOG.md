@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 — DSH 0.2.1-rc.3 adaptation (2026-10-25)
+
+- 声明 `engines.dsh >=0.2.1-rc.3 <0.2.2-0`，对齐 DSH、Cordis 4.0.5、Schemastery 3.18.5、pi-ai 1.1.0 开发依赖及锁文件。
+- 按官方窄入口协议构造 pi-ai Provider；每次刷新建立独立模型快照，已 prepare 的请求保留原目录与端点。
+- 设置保存优先调用新版 `ConfigForm.mutate(ops, revision)`，整张卡片一次验证并持久化；拒绝后不逐字段重试，保留保存后回读检查。
+- 协议测试通过 pi-ai 1.1 的 `normalizeContext` 构造 transcript；补测请求快照、流式工具调用、原子保存和实际 DSH 开发依赖版本。
+- 本地离线验证：420 个测试通过、8 个实机用例跳过；类型检查与构建通过。真实 Comate 生成及 DSH 页面交互需在宿主中另行验证。
+
 ## 0.5.1 (2026-09-26)
 
 > 一条**打包方式**的改动，**插件运行时行为一字未变**（`src/`、`cordis.patch.yml` 未触及，

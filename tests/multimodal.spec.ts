@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import { comateModelInput, comatePiModel } from '../src/adapter.ts'
 import {
   FAKE_BASE64_IMAGE_URL_RE,
@@ -213,13 +214,13 @@ describe('the request pi-ai builds for an attached image', () => {
     )
     const stream = openAICompletionsApi().streamSimple(
       descriptor,
-      {
+      normalizeContext({
         messages: [{
           role: 'user',
           content: [{ type: 'text', text: 'what is this' }, { type: 'image', data: B64, mimeType: 'image/png' }],
           timestamp: 0,
         }],
-      },
+      }),
       { apiKey: 'test-key' },
     )
     for await (const _event of stream) {
@@ -284,7 +285,7 @@ describe('in-stream error events', () => {
     const info: ComateModel = { id: 'model-a', name: 'A', contextWindow: 1_000_000, llmTypes: ['llm-multimodal'] }
     const stream = openAICompletionsApi().streamSimple(
       comatePiModel(info, 'http://127.0.0.1:1/v1'),
-      { messages: [{ role: 'user', content: [{ type: 'text', text: 'what is this' }], timestamp: 0 }] },
+      normalizeContext({ messages: [{ role: 'user', content: [{ type: 'text', text: 'what is this' }], timestamp: 0 }] }),
       { apiKey: 'test-key' },
     )
 

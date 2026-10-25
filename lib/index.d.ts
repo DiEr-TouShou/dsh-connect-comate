@@ -1,7 +1,7 @@
 import z from "@deepseek-ai/schemastery";
-import "@earendil-works/pi-ai";
 import { PiAiAdapter, PiAiAdapterOptions } from "@deepseek-ai/dsh-llm-pi-ai";
 import { Context } from "@deepseek-ai/cordis";
+import "@earendil-works/pi-ai";
 //#region src/bridge.d.ts
 /**
  * Host ↔ browser bridge: the node-free vocabulary both halves of the plugin

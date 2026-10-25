@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clampThinkingLevel, getSupportedThinkingLevels } from '@earendil-works/pi-ai'
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
+import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript'
 import { COMATE_THINKING_LEVEL_MAP, comatePiModel } from '../src/adapter.ts'
 
 const MODEL_INFO = { id: 'model-a', name: 'A', contextWindow: 1_000_000 }
@@ -108,7 +109,7 @@ describe('the request pi-ai builds from that declaration', () => {
     const api = openAICompletionsApi()
     const stream = api.streamSimple(
       model(),
-      { messages: [{ role: 'user', content: 'ping', timestamp: 0 }] },
+      normalizeContext({ messages: [{ role: 'user', content: 'ping', timestamp: 0 }] }),
       { apiKey: 'test-key', ...(reasoning === undefined ? {} : { reasoning }) },
     )
     for await (const _event of stream) {

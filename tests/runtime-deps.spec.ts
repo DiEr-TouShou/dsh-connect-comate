@@ -16,6 +16,17 @@ import { asVolatile } from '../src/bridge.ts'
  * a comment.
  */
 describe('runtime dependency pins', () => {
+  it('tests every DSH development package against the target release', () => {
+    const own = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+    const require = createRequire(import.meta.url)
+    expect(own.engines.dsh).toBe('>=0.2.1-rc.3 <0.2.2-0')
+    for (const [name, version] of Object.entries(own.devDependencies)) {
+      if (!name.startsWith('@deepseek-ai/dsh-')) continue
+      expect(version, name).toBe('0.2.1-rc.3')
+      const installed = JSON.parse(readFileSync(require.resolve(`${name}/package.json`), 'utf8'))
+      expect(installed.version, name).toBe(version)
+    }
+  })
   it('resolves a schemastery that supports volatile()', () => {
     expect(typeof z.string().volatile).toBe('function')
   })
@@ -31,7 +42,7 @@ describe('runtime dependency pins', () => {
       dependencies: Record<string, string>
     }
     const pinned = own.dependencies['@deepseek-ai/schemastery']
-    expect(pinned).toBe('3.18.4')
+    expect(pinned).toBe('3.18.5')
     const require = createRequire(import.meta.url)
     const installed = JSON.parse(
       readFileSync(require.resolve('@deepseek-ai/schemastery/package.json'), 'utf8'),

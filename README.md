@@ -1,5 +1,12 @@
 # dsh-connect-comate
 
+> **当前工作树适配目标：DSH `v0.2.1-rc.3`。** `engines.dsh` 与 DSH peer 范围为
+> `>=0.2.1-rc.3 <0.2.2-0`；开发依赖固定到对应的官方版本、Cordis 4.0.5、
+> Schemastery 3.18.5 和 pi-ai 1.1.0。模型 provider 按请求代次冻结目录；设置卡片通过
+> `ConfigForm.mutate(ops, revision)` 原子保存，并保留落盘回读检查。
+> 下文 0.1.5 / 0.1.7 的内容用于记录历史设计，不表示当前构建仍支持这些宿主。
+> 本版本为 `0.6.0`，安装时请固定 GitHub tag `v0.6.0`。升级后重启 DSH。
+
 把本机已登录的 **WPS Comate** 账号的模型接入 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness)，以 `comate` provider 的形式出现在 DSH 模型选择器里。复用 Comate 桌面端的登录态，**只读**其本地配置，不写回、不新建 OAuth 流程。
 
 架构上是一个「反代」形态：DSH → 安全 loopback shim → 上游 `comate.wps.cn` 网关。
@@ -207,7 +214,7 @@ pnpm run build && pnpm run verify:card
 # 发版门禁：tag 里必须真的带着构建产物 lib/。缺了它，git 安装又要现场构建，
 # 于是又要 allowBuilds 白名单 + PATH 上有 pnpm（见「安装」一节）。不碰网络，只读 git。
 pnpm run verify:release-tag
-pnpm run verify:release-tag -- v0.5.1 --remote   # 指定 tag，并确认 origin 已推
+pnpm run verify:release-tag -- v0.6.0 --remote   # 指定 tag，并确认 origin 已推
 ```
 
 `verify:shim` 默认只打 `mimo-v2.5`（修复前唯一失败的模型），要全矩阵就加
@@ -301,7 +308,7 @@ trim 后为空的键或值都不进表（空串不是「把名字改空」，而
 dsh plugin --profile <web|desktop|dsh-tui> add github:DiEr-TouShou/dsh-connect-comate
 ```
 
-要固定版本，可带 tag：`github:DiEr-TouShou/dsh-connect-comate#v0.5.1`。
+要固定版本，可带 tag：`github:DiEr-TouShou/dsh-connect-comate#v0.6.0`。
 
 仓库**同时提交 `lib/` 构建产物**（0.5.1 起），所以 git 安装**不需要现场构建**，也就
 **不需要 `allowBuilds` 白名单、不要求 PATH 上有 pnpm/npm**。
@@ -408,9 +415,9 @@ pnpm run check   # typecheck + test + build
 > 否则设置写入会被直接拒绝（`Plugin entry "…" has no volatile fields`）。字段值在 0.1.7 上以
 > `{get(): T}` 活引用交付，所有读路径都经 `unwrapVolatile()` / `unwrapVolatileDeep()`。
 
-### 两条 DSH 线
+### 历史兼容设计：两条 DSH 线
 
-同一个构建同时服务 0.1.5 与 0.1.7，靠运行时能力探测（而不是假设）：
+旧版构建曾同时服务 0.1.5 与 0.1.7，靠运行时能力探测；这些降级代码仍保留，当前声明与验证范围以文首为准：
 
 | 关注点 | 0.1.5 线 | 0.1.7 线 |
 | --- | --- | --- |

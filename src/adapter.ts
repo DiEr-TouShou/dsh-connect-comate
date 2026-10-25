@@ -4,7 +4,7 @@
  * extension points.
  *
  * 参考：dingminhua/dsh-connect-workbuddy（MIT，Copyright (c) 2026 LaoDing）
- *   — pi-ai provider 的装配方式（createProvider + openAICompletionsApi +
+ *   — pi-ai provider 的装配方式（Provider + openAICompletionsApi +
  *     inert auth plane + 用 shim 的进程内 secret 作为 apiKey）由该项目
  *     （转引自 corrinehu/dsh-workbuddy-connect，MIT）实现并验证。
  * 改动：模型描述符的多模态由 Comate config 的 llm_types 判定
@@ -20,7 +20,6 @@
  * @module dsh-connect-comate/adapter
  */
 
-import { createProvider } from '@earendil-works/pi-ai'
 import type { Api, AuthContext, CredentialStore, Model, Provider } from '@earendil-works/pi-ai'
 import { openAICompletionsApi } from '@earendil-works/pi-ai/api/openai-completions.lazy'
 import { resolveImageAttachmentAccess, resolveRetryPolicy } from '@deepseek-ai/dsh-llm'
@@ -289,28 +288,32 @@ export function createComateAdapter(options: ComateAdapterOptions): ComateAdapte
     }))
   }
 
-  const base = createProvider({
-    id: COMATE_PROVIDER,
-    name: 'WPS Comate',
-    auth: {
-      apiKey: {
-        name: 'WPS Comate loopback bearer',
-        async resolve({ credential }) {
-          const apiKey = credential?.key
-          return apiKey === undefined || apiKey.length === 0
-            ? undefined
-            : { auth: { apiKey }, source: 'Comate' }
+  const api = openAICompletionsApi()
+
+  // pi-ai 1.1 exposes the Provider contract through its narrow API entry points.
+  // Freeze a model array per profile, as DSH 0.2.1 does: a settings refresh must
+  // never replace the model metadata of an already prepared/in-flight call.
+  const buildProvider = (): Provider => {
+    const models = buildModels()
+    return {
+      id: COMATE_PROVIDER,
+      name: 'WPS Comate',
+      auth: {
+        apiKey: {
+          name: 'WPS Comate loopback bearer',
+          async resolve({ credential }) {
+            const apiKey = credential?.key
+            return apiKey === undefined || apiKey.length === 0
+              ? undefined
+              : { auth: { apiKey }, source: 'Comate' }
+          },
         },
       },
-    },
-    models: buildModels(),
-    api: openAICompletionsApi(),
-  })
-
-  // `getModels` is delegated to a live read (the reuse-catalog pattern from
-  // dsh-llm-pi-ai): stream dispatch still runs through the constructed
-  // provider, while the catalog answer tracks the config refresh.
-  const provider: Provider = { ...base, getModels: () => buildModels() }
+      getModels: () => models,
+      stream: (model, context, options) => api.stream(model, context, options),
+      streamSimple: (model, context, options) => api.streamSimple(model, context, options),
+    }
+  }
 
   /**
    * Build the profile snapshot: the catalog and the output cap are both read
@@ -337,7 +340,7 @@ export function createComateAdapter(options: ComateAdapterOptions): ComateAdapte
     // so an empty map is the accurate answer — no known-bad model.
     modelErrors: new Map(),
     ...REQUEST_IMAGE_BUDGETS,
-    piProvider: provider,
+    piProvider: buildProvider(),
   })
 
   let profiles = new Map<string, ResolvedPiAiProviderProfile>([[COMATE_PROVIDER, buildProfile()]])

@@ -67,6 +67,45 @@ function fakeForm(initial: Record<string, unknown>, options: FormOptions = {}): 
   }
 }
 
+describe('DSH 0.2.1 atomic settings edits', () => {
+  it('saves all changed fields in one revision-fenced mutation and preserves the omitted sid', async () => {
+    const form = fakeForm({ wpsSid: 'enc:v1:kept', maxOutputTokens: 100 })
+    const snapshot = form.getSnapshot.bind(form)
+    form.getSnapshot = () => ({ ...snapshot(), revision: 7 })
+    const mutate = vi.fn(async (ops: readonly { op: 'set'; path: string[]; value: unknown }[]) => {
+      for (const op of ops) form.put({ [op.path[0]!]: op.value })
+      return true
+    })
+    form.mutate = mutate
+    const caps = { a: 2048 }
+    await writeComateSettings(form, { enabledModelIds: ['a'], maxOutputTokens: 4096, maxOutputTokensByModel: caps })
+    expect(mutate).toHaveBeenCalledExactlyOnceWith([
+      { op: 'set', path: ['enabledModelIds'], value: ['a'] },
+      { op: 'set', path: ['maxOutputTokens'], value: 4096 },
+      { op: 'set', path: ['maxOutputTokensByModel'], value: { a: 2048 } },
+    ], 7)
+    expect(mutate.mock.calls[0]?.[0][2]?.value).not.toBe(caps)
+    expect(form.calls).toEqual([])
+    expect(readComateValue(form).wpsSid).toBe('enc:v1:kept')
+  })
+
+  it('surfaces a refused revision without falling back to individual writes', async () => {
+    const form = fakeForm({ maxOutputTokens: 100 })
+    form.mutate = async () => false
+    await expect(writeComateSettings(form, { maxOutputTokens: 4096 }))
+      .rejects.toMatchObject({ code: 'refused', field: 'settings' })
+    expect(readComateValue(form).maxOutputTokens).toBe(100)
+    expect(form.calls).toEqual([])
+  })
+
+  it('still verifies persistence when the atomic mutation reports success', async () => {
+    const form = fakeForm({ maxOutputTokens: 100 })
+    form.mutate = async () => true
+    await expect(writeComateSettings(form, { maxOutputTokens: 4096 }))
+      .rejects.toMatchObject({ code: 'not-persisted', field: 'maxOutputTokens' })
+  })
+})
+
 describe('readComateValue', () => {
   it('peels live references instead of treating one as the section', () => {
     const form = fakeForm({ wpsSid: 'sid', cookieOnly: true, enabledModelIds: ['a', 'b'] })
