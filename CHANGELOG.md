@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 — DSH 0.4 image budget hotfix (2026-12-28)
+
+- 将 0.6.0 时期在 DSH 0.3 上手工验证过的图片预算字段补丁纳入源码与构建产物：`REQUEST_IMAGE_BUDGETS` 增加 `requestImageBudgetCount: 20`、`maxRequestImages: 50`、`imageOffloadCountQuantum: 10`。
+- 修复 DSH 0.4.0-rc.1 的 `PiAiAdapter.resolveImageRequestBudget()` 在 `requestImageBudgetCount` 为 `undefined` 时算出 `NaN`、带图片的 Comate 请求报 `maxImageBytes must be a positive integer` 的问题。
+- v0.6.1 的元数据适配保持不变；本版仅补回图片预算字段，文本链路无行为变化。
+
 ## 0.6.1 — DSH 0.4.0-rc.1 compatibility (2026-12-28)
 
 - 将 `engines.dsh` 由 `>=0.2.1-rc.3 <0.2.2-0` 更新为 `>=0.4.0-rc.1 <0.5.0-0`，DSH 0.4.0-rc.1 下无需版本豁免即可加载；`engines.node` 同步为 `^24.22.3 || >=26.13.1`。

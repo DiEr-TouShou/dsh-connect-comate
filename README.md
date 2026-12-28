@@ -5,7 +5,7 @@
 > Schemastery 3.21.0 和 pi-ai 1.11.0。模型 provider 按请求代次冻结目录；设置卡片通过
 > `ConfigForm.mutate(ops, revision)` 原子保存，并保留落盘回读检查。
 > 下文 0.1.5 / 0.1.7 的内容用于记录历史设计，不表示当前构建仍支持这些宿主。
-> 本版本为 `0.6.1`（fork 维护版），安装时请固定 GitHub tag `v0.6.1`。升级后重启 DSH。
+> 本版本为 `0.6.2`（fork 维护版），安装时请固定 GitHub tag `v0.6.2`。升级后重启 DSH。
 
 把本机已登录的 **WPS Comate** 账号的模型接入 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness)，以 `comate` provider 的形式出现在 DSH 模型选择器里。复用 Comate 桌面端的登录态，**只读**其本地配置，不写回、不新建 OAuth 流程。
 
@@ -308,7 +308,7 @@ trim 后为空的键或值都不进表（空串不是「把名字改空」，而
 dsh plugin --profile <web|desktop|dsh-tui> add github:sihui-cai/dsh-connect-comate
 ```
 
-要固定版本，可带 tag：`github:sihui-cai/dsh-connect-comate#v0.6.1`。
+要固定版本，可带 tag：`github:sihui-cai/dsh-connect-comate#v0.6.2`。
 
 仓库**同时提交 `lib/` 构建产物**（0.5.1 起），所以 git 安装**不需要现场构建**，也就
 **不需要 `allowBuilds` 白名单、不要求 PATH 上有 pnpm/npm**。
@@ -322,7 +322,7 @@ dsh plugin --profile <web|desktop|dsh-tui> add github:sihui-cai/dsh-connect-coma
 
 > 本仓库由 `bakasbk/dsh-connect-comate` 迁出，原仓库保留为 upstream。
 
-> 本 fork（`sihui-cai/dsh-connect-comate`）在 v0.6.0 基础上把 `engines.dsh` 等版本声明更新到 DSH 0.4.0-rc.1，运行时代码未改动。
+> 本 fork（`sihui-cai/dsh-connect-comate`）在 v0.6.0 基础上把 `engines.dsh` 等版本声明更新到 DSH 0.4.0-rc.1，并补回 DSH 0.3 时期手工验证过的图片预算字段（v0.6.2）。
 
 **从本地路径安装（开发模式）**：
 
