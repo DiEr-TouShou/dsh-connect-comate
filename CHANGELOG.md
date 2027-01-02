@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 — DSH 0.4 compatibility and tool enum compatibility (2027-01-02)
+
+- 适配 DSH 0.4 系列：`engines.dsh` 声明为 `>=0.4.0-0 <0.5.0-0`，移除旧的 DSH 0.2.1 `peerDependencies`；图片请求预算改用 `maxImageBytes`，并补齐 `requestImageBudgetCount`、`maxRequestImages`、`imageOffloadCountQuantum`。
+- Comate 出站前清理工具 schema 中非字符串的 `enum`（移除 enum 并把可选值追加到 `description`），修复 Comate 网关只接受字符串 enum 导致的请求参数错误；新增回归测试。
+
 ## 0.6.0 — DSH 0.2.1-rc.3 adaptation (2026-10-25)
 
 - 声明 `engines.dsh >=0.2.1-rc.3 <0.2.2-0`，对齐 DSH、Cordis 4.0.5、Schemastery 3.18.5、pi-ai 1.1.0 开发依赖及锁文件。

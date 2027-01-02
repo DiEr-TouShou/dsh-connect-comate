@@ -2,7 +2,7 @@
   "name": "dsh-connect-comate",
   "displayName": "DSH Connect WPS Comate",
   "description": "Connect the locally signed-in WPS Comate account to DeepSeek Harness as a model provider, via a secure loopback shim (reverse-proxy style). 通过安全回环 shim（反向代理），把本机已登录的 WPS Comate 账号接入 DeepSeek Harness 作为模型来源。",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "keywords": [
     "dsh-plugin",
@@ -14,7 +14,7 @@
   "type": "module",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
-    "dsh": ">=0.2.1-rc.3 <0.2.2-0"
+    "dsh": ">=0.4.0-0 <0.5.0-0"
   },
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -81,23 +81,9 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": ">=4.0.5 <5.0.0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-client-ui-settings-plugins": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-client-locale": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-llm": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-llm-pi-ai": ">=0.2.1-rc.3 <0.2.2-0",
-    "@deepseek-ai/dsh-settings": ">=0.2.1-rc.3 <0.2.2-0",
     "@deepseek-ai/schemastery": ">=3.18.5 <4.0.0",
     "@earendil-works/pi-ai": ">=1.1.0 <1.2.0",
     "react": "^18.2.0"
-  },
-  "peerDependenciesMeta": {
-    "@deepseek-ai/dsh-host-webserver": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.0.5",

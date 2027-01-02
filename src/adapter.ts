@@ -42,13 +42,21 @@ export const COMATE_PROVIDER = 'comate'
 export const COMATE_STREAM_IDLE_TIMEOUT_MS = 300_000
 
 /**
- * Image-request budgets at the dsh-llm-pi-ai defaults; the profile type made
- * them required in 0.1.1-rc.2.
+ * Image-request budgets at the dsh-llm-pi-ai defaults.
+ *
+ * 0.3.0's resolved profile renamed `requestImageMaxBytes` to `maxImageBytes`
+ * and made `requestImageBudgetCount`, `maxRequestImages` and
+ * `imageOffloadCountQuantum` explicit. Without `requestImageBudgetCount` the
+ * host's byte budget is NaN and any image request fails with
+ * "Image request maxImageBytes must be a positive integer."
  */
 const REQUEST_IMAGE_BUDGETS = {
   maxRequestImageBytes: 20_971_520,
+  maxRequestImages: 50,
+  imageOffloadCountQuantum: 10,
+  requestImageBudgetCount: 20,
   requestImagePixelBudget: 4_194_304,
-  requestImageMaxBytes: 1_048_576,
+  maxImageBytes: 1_048_576,
 } as const
 
 /**

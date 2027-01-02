@@ -31,6 +31,69 @@ describe('prepareChatBody', () => {
     expect(body['tools']).toBeUndefined()
   })
 
+  it('strips non-string tool enums but keeps the type and allowed values', () => {
+    const body = JSON.parse(prepareChatBody(JSON.stringify({
+      tools: [{
+        type: 'function',
+        function: {
+          name: 'motion_render',
+          parameters: {
+            type: 'object',
+            properties: {
+              scale: { type: 'number', enum: [1, 2], description: '采样倍率' },
+              mode: { type: 'string', enum: ['fast', 'quality'] },
+              mixed: { enum: ['a', 2] },
+            },
+          },
+        },
+      }],
+    }))) as any
+    const props = body.tools[0].function.parameters.properties
+    expect(props.scale).toEqual({ type: 'number', description: '采样倍率（可选值：1、2）' })
+    expect(props.mode).toEqual({ type: 'string', enum: ['fast', 'quality'] })
+    expect(props.mixed).toEqual({ description: '可选值：a、2' })
+  })
+
+  it('sanitizes enums nested inside schema combinators and array items', () => {
+    const body = JSON.parse(prepareChatBody(JSON.stringify({
+      tools: [{
+        type: 'function',
+        function: {
+          name: 'nested',
+          parameters: {
+            type: 'object',
+            properties: {
+              choices: { anyOf: [{ type: 'number', enum: [0, 1] }, { type: 'string' }] },
+              list: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    rank: { type: 'integer', enum: [1, 2], description: 'rank' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }],
+    }))) as any
+    const props = body.tools[0].function.parameters.properties
+    expect(props.choices.anyOf[0]).toEqual({ type: 'number', description: '可选值：0、1' })
+    expect(props.list.items.properties.rank).toEqual({ type: 'integer', description: 'rank（可选值：1、2）' })
+  })
+
+  it('leaves tool schemas with string-only enums untouched apart from stream', () => {
+    const parsed = {
+      tools: [{
+        type: 'function',
+        function: { name: 'x', parameters: { type: 'object', properties: { s: { type: 'string', enum: ['a', 'b'] } } } },
+      }],
+      messages: [{ role: 'user', content: 'hi' }],
+    }
+    expect(prepareChatBody(JSON.stringify(parsed))).toBe(JSON.stringify({ ...parsed, stream: true }))
+  })
+
   it('passes non-JSON bodies through untouched', () => {
     expect(prepareChatBody('plain text')).toBe('plain text')
   })

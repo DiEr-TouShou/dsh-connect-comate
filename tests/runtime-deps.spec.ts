@@ -19,7 +19,7 @@ describe('runtime dependency pins', () => {
   it('tests every DSH development package against the target release', () => {
     const own = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
     const require = createRequire(import.meta.url)
-    expect(own.engines.dsh).toBe('>=0.2.1-rc.3 <0.2.2-0')
+    expect(own.engines.dsh).toBe('>=0.4.0-0 <0.5.0-0')
     for (const [name, version] of Object.entries(own.devDependencies)) {
       if (!name.startsWith('@deepseek-ai/dsh-')) continue
       expect(version, name).toBe('0.2.1-rc.3')

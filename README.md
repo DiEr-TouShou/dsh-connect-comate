@@ -1,11 +1,8 @@
 # dsh-connect-comate
 
-> **当前工作树适配目标：DSH `v0.2.1-rc.3`。** `engines.dsh` 与 DSH peer 范围为
-> `>=0.2.1-rc.3 <0.2.2-0`；开发依赖固定到对应的官方版本、Cordis 4.0.5、
-> Schemastery 3.18.5 和 pi-ai 1.1.0。模型 provider 按请求代次冻结目录；设置卡片通过
-> `ConfigForm.mutate(ops, revision)` 原子保存，并保留落盘回读检查。
+> **适配目标：DSH 0.4 系列**（`engines.dsh` 为 `>=0.4.0-0 <0.5.0-0`）。
+> 本分支基于 `v0.6.0`，增加 DSH 0.4 图片预算/包元数据适配，以及 Comate 工具 schema 非字符串 `enum` 兼容；版本号 `0.7.0`（尚未打 tag）。
 > 下文 0.1.5 / 0.1.7 的内容用于记录历史设计，不表示当前构建仍支持这些宿主。
-> 本版本为 `0.6.0`，安装时请固定 GitHub tag `v0.6.0`。升级后重启 DSH。
 
 把本机已登录的 **WPS Comate** 账号的模型接入 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness)，以 `comate` provider 的形式出现在 DSH 模型选择器里。复用 Comate 桌面端的登录态，**只读**其本地配置，不写回、不新建 OAuth 流程。
 
