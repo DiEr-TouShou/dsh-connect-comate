@@ -80,6 +80,8 @@ export function classifyUpstreamError(status: number, body: string): UpstreamErr
  * content shapes the gateway mishandles silently (see `multimodal.ts` for the
  * probe table). `developer` role is rewritten to `system` defensively; if the
  * gateway rejects `system`, remove this rewrite and re-test.
+ * Tool schemas also get the enum compatibility pass; see
+ * `sanitizeToolSchemaEnums` for why.
  *
  * @param source - the raw request body as received by the shim.
  * @param imageStats - optional accumulator; when passed, it is filled with what
@@ -104,8 +106,66 @@ export function prepareChatBody(source: string, imageStats?: ImageSanitizeStats)
     }
   }
   normalizeToolChoice(obj)
+  normalizeToolSchemaEnums(obj)
   normalizeChatImages(obj, imageStats ?? emptyImageStats())
   return JSON.stringify(obj)
+}
+
+/**
+ * Comate's Go gateway unmarshals every tool parameter `enum` as `[]string`, so
+ * a schema enum holding numbers (e.g. `enum: [1, 2]` with `type: number`)
+ * fails the whole request with `cannot unmarshal number ... of type string`.
+ * Only the outbound copy is rewritten: such an enum is dropped and its allowed
+ * values move into `description`; `type` and the tool's runtime schema stay
+ * untouched, so the model still fills the original JSON type.
+ */
+function sanitizeToolSchemaEnums(node: unknown): void {
+  if (Array.isArray(node)) {
+    for (const item of node) sanitizeToolSchemaEnums(item)
+    return
+  }
+  if (typeof node !== 'object' || node === null) return
+  const schema = node as Record<string, unknown>
+  const values = schema['enum']
+  if (Array.isArray(values) && values.some(value => typeof value !== 'string')) {
+    delete schema['enum']
+    const hint = `可选值：${values.map(value => typeof value === 'string' ? value : JSON.stringify(value)).join('、')}`
+    const desc = typeof schema['description'] === 'string' ? schema['description'] : ''
+    schema['description'] = desc === '' ? hint : `${desc}（${hint}）`
+  }
+  for (const key of ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas']) {
+    const map = schema[key]
+    if (typeof map === 'object' && map !== null && !Array.isArray(map)) {
+      for (const child of Object.values(map as Record<string, unknown>)) sanitizeToolSchemaEnums(child)
+    }
+  }
+  for (const key of ['items', 'additionalProperties', 'contains', 'propertyNames', 'not', 'if', 'then', 'else', 'unevaluatedProperties', 'unevaluatedItems']) {
+    const child = schema[key]
+    if (typeof child === 'object' && child !== null) sanitizeToolSchemaEnums(child)
+  }
+  for (const key of ['allOf', 'anyOf', 'oneOf', 'prefixItems']) {
+    const list = schema[key]
+    if (Array.isArray(list)) {
+      for (const child of list) sanitizeToolSchemaEnums(child)
+    }
+  }
+}
+
+/** Apply the enum compatibility pass to every outbound tool schema. */
+function normalizeToolSchemaEnums(obj: Record<string, unknown>): void {
+  for (const tools of [obj['tools'], obj['functions']]) {
+    if (!Array.isArray(tools)) continue
+    for (const entry of tools) {
+      if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue
+      const tool = entry as Record<string, unknown>
+      const fn = tool['function']
+      if (typeof fn === 'object' && fn !== null && !Array.isArray(fn)) {
+        sanitizeToolSchemaEnums((fn as Record<string, unknown>)['parameters'])
+      } else {
+        sanitizeToolSchemaEnums(tool['parameters'])
+      }
+    }
+  }
 }
 
 /** Rewrite OpenAI `tool_choice` spellings into the upstream's string form. */
